@@ -60,7 +60,9 @@ def run_code(code: str, datasets: list[dict], timeout: int = TIMEOUT_S) -> dict:
     except SandboxError as e:
         return {"stdout": "", "error": str(e), "result_text": "", "table": None, "figures": []}
     with tempfile.TemporaryDirectory(prefix="sanbula_") as tmp:
-        payload = json.dumps({"code": code, "datasets": datasets, "workdir": tmp, "backend_dir": BACKEND_DIR})
+        payload = json.dumps({"code": code, "datasets": datasets, "workdir": tmp, "backend_dir": BACKEND_DIR,
+                              # library folders of this process: on serverless hosts (Vercel) they come from PYTHONPATH, which -I ignores
+                              "paths": [p for p in sys.path if p and Path(p).is_dir()]})
         try:
             p = subprocess.run(
                 [sys.executable, "-I", str(Path(__file__).with_name("sandbox_runner.py"))],

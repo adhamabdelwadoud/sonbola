@@ -13,7 +13,8 @@ def env(key: str, default: str = "") -> str:
     return os.getenv(key, default)
 
 
-DATA_DIR = Path(env("DATA_DIR", str(ROOT / "data")))
+ON_VERCEL = bool(os.getenv("VERCEL"))  # serverless: only /tmp is writable, the request body is capped at 4.5 MB
+DATA_DIR = Path(env("DATA_DIR", "/tmp/sanbula" if ON_VERCEL else str(ROOT / "data")))
 UPLOAD_DIR = DATA_DIR / "uploads"
 DATABASE_URL = env("DATABASE_URL", "")  # empty = local SQLite in DATA_DIR; postgres://... = cloud DB (e.g. Neon free)
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -24,7 +25,7 @@ SECRET_KEY = env("SECRET_KEY", "")  # empty = generated once and kept in the dat
 ADMIN_USER = env("ADMIN_USER", "admin")
 ADMIN_PASSWORD = env("ADMIN_PASSWORD", "admin123")
 RESET_ADMIN_PASSWORD = env("RESET_ADMIN_PASSWORD", "").lower() in ("1", "true", "yes")  # one-time: admin password := ADMIN_PASSWORD
-MAX_UPLOAD_MB = int(env("MAX_UPLOAD_MB", "25"))
+MAX_UPLOAD_MB = int(env("MAX_UPLOAD_MB", "4" if ON_VERCEL else "25"))
 CORS_ORIGIN_REGEX = env("CORS_ORIGIN_REGEX")  # e.g. https://.*\.vercel\.app to also allow Vercel preview URLs
 CORS_ORIGINS = [o.strip() for o in env("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",") if o.strip()]
 

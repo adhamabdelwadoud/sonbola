@@ -16,6 +16,7 @@ import types
 
 payload = json.loads(sys.stdin.read())
 sys.path.insert(0, payload["backend_dir"])
+sys.path.extend(p for p in payload.get("paths", []) if p not in sys.path)
 
 # ---- network off
 def _no_net(*a, **k):
