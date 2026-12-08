@@ -1,0 +1,14 @@
+data/
+.env
+node_modules/
+dist/
+__pycache__/
+*.log
+.pytest_cache/
+.venv/
+*.pkl
+.vercel/
+*.xlsx
+!sample_data/**/*.xlsx
+frontend/.env
+SANBULA_PROJECT_LOG.txt

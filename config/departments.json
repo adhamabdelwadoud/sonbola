@@ -1,0 +1,610 @@
+{
+  "currency": "SAR",
+  "departments": [
+    {
+      "id": "collections",
+      "icon": "wallet",
+      "name": {
+        "ar": "التحصيل",
+        "en": "Collections"
+      },
+      "description": {
+        "ar": "أرصدة العملاء، المبيعات الآجلة، التحصيل الشهري والمتأخرات",
+        "en": "Customer balances, credit sales, monthly collections and overdue accounts"
+      },
+      "kpis": [
+        {
+          "id": "sales_total",
+          "name": {
+            "ar": "إجمالي المبيعات",
+            "en": "Total sales"
+          },
+          "keywords": [
+            "مبيعات",
+            "sales"
+          ],
+          "agg": "sum",
+          "multi": true,
+          "good": "up"
+        },
+        {
+          "id": "collected",
+          "name": {
+            "ar": "إجمالي التحصيل",
+            "en": "Total collected"
+          },
+          "keywords": [
+            "تحصيل",
+            "collect"
+          ],
+          "exclude": [
+            "اجمالى",
+            "اجمالي",
+            "إجمالي",
+            "إجمالى",
+            "total"
+          ],
+          "agg": "sum",
+          "multi": true,
+          "good": "up"
+        },
+        {
+          "id": "collection_rate",
+          "name": {
+            "ar": "نسبة التحصيل من المبيعات",
+            "en": "Collection rate"
+          },
+          "ratio_of": [
+            "collected",
+            "sales_total"
+          ],
+          "good": "up"
+        },
+        {
+          "id": "balance",
+          "name": {
+            "ar": "الرصيد المتبقي على العملاء",
+            "en": "Outstanding balance"
+          },
+          "keywords": [
+            "المتبقى",
+            "المتبقي",
+            "remaining",
+            "outstanding",
+            "مدين",
+            "الرصيد",
+            "balance"
+          ],
+          "agg": "sum",
+          "rank": true,
+          "good": "down"
+        }
+      ],
+      "glossary": {
+        "الرصيد المتبقي / Outstanding": "Amount the customer still owes: opening balance + sales - collections.",
+        "نسبة التحصيل / Collection rate": "Total collected / total sales for the same period (as %).",
+        "موقف العميل / Customer status": "مستمر = active customer, متوقف/منقطع = stopped buying.",
+        "رصيد دائن / Credit balance": "A negative balance: the customer paid more than owed (advance payment).",
+        "اجمالى التحصيل / Total-collected column": "Pre-computed total column. Never add it to the monthly 'تحصيل <month>' columns. Total collections = the SUM of the monthly columns (the pre-computed column can differ slightly: mention it if asked).",
+        "المتبقى vs الرصيد / two balance columns": "Default 'outstanding balance' = column المتبقى. The last column الرصيد is a different balance figure: only use it if the user names it, and say which column you used.",
+        "Collection rate formula": "Collection rate % = SUM(monthly collection columns) / SUM(monthly sales columns) x 100 (for the same months)."
+      },
+      "starters": {
+        "ar": [
+          "من أكبر 10 عملاء عليهم رصيد متبقي؟",
+          "ما نسبة التحصيل من المبيعات شهرياً؟",
+          "كم رصيد العملاء المتوقفين؟",
+          "أي شهر كان التحصيل فيه الأضعف؟"
+        ],
+        "en": [
+          "Who are the top 10 customers by outstanding balance?",
+          "What is the monthly collection rate?",
+          "What is the balance of stopped customers?",
+          "Which month had the weakest collections?"
+        ]
+      }
+    },
+    {
+      "id": "production",
+      "icon": "factory",
+      "name": {
+        "ar": "الإنتاج",
+        "en": "Production"
+      },
+      "description": {
+        "ar": "الإنتاج، الهالك، كفاءة التشغيلات، وتوقف الماكينات",
+        "en": "Output, waste, batch yields, machine downtime"
+      },
+      "kpis": [
+        {
+          "id": "output",
+          "name": {
+            "ar": "الكمية المنتجة",
+            "en": "Units produced"
+          },
+          "keywords": [
+            "produced",
+            "output",
+            "المنتجة",
+            "إنتاج",
+            "انتاج"
+          ],
+          "agg": "sum",
+          "good": "up"
+        },
+        {
+          "id": "waste",
+          "name": {
+            "ar": "الهالك",
+            "en": "Waste"
+          },
+          "keywords": [
+            "waste",
+            "scrap",
+            "هالك"
+          ],
+          "agg": "sum",
+          "good": "down"
+        },
+        {
+          "id": "downtime",
+          "name": {
+            "ar": "دقائق توقف الماكينات",
+            "en": "Machine downtime (min)"
+          },
+          "keywords": [
+            "downtime",
+            "توقف"
+          ],
+          "agg": "sum",
+          "good": "down"
+        },
+        {
+          "id": "yield",
+          "name": {
+            "ar": "كفاءة التشغيل",
+            "en": "Batch yield %"
+          },
+          "keywords": [
+            "yield",
+            "كفاءة",
+            "efficiency"
+          ],
+          "agg": "mean",
+          "good": "up"
+        }
+      ],
+      "glossary": {
+        "الهالك / Waste": "Units rejected or discarded during production. Waste % = waste / (produced + waste).",
+        "الوردية / Shift": "Work shift (morning, evening, night).",
+        "Yield": "Actual output divided by planned output."
+      },
+      "starters": {
+        "ar": [
+          "ما نسبة الهالك الأسبوع الماضي مقارنة بالأسبوع السابق؟",
+          "أي منتج عليه أعلى هالك؟",
+          "أي ماكينة عليها أكثر وقت توقف؟",
+          "ما أفضل وردية من حيث الإنتاج؟"
+        ],
+        "en": [
+          "What was the waste % last week vs the week before?",
+          "Which product has the highest waste?",
+          "Which machine has the most downtime?",
+          "Which shift produces the most?"
+        ]
+      }
+    },
+    {
+      "id": "sales",
+      "icon": "cart",
+      "name": {
+        "ar": "المبيعات والفروع",
+        "en": "Sales & Branches"
+      },
+      "description": {
+        "ar": "المبيعات حسب الفرع والمنتج واليوم، الأكثر والأقل مبيعاً",
+        "en": "Sales by branch, product and day; top and slow sellers"
+      },
+      "kpis": [
+        {
+          "id": "revenue",
+          "name": {
+            "ar": "إجمالي المبيعات",
+            "en": "Total sales"
+          },
+          "keywords": [
+            "revenue",
+            "sales",
+            "مبيعات",
+            "إيراد",
+            "ايراد"
+          ],
+          "agg": "sum",
+          "good": "up"
+        },
+        {
+          "id": "units",
+          "name": {
+            "ar": "الوحدات المباعة",
+            "en": "Units sold"
+          },
+          "keywords": [
+            "units",
+            "qty",
+            "quantity",
+            "وحدات",
+            "كمية"
+          ],
+          "agg": "sum",
+          "good": "up"
+        },
+        {
+          "id": "returns",
+          "name": {
+            "ar": "المرتجعات",
+            "en": "Returns"
+          },
+          "keywords": [
+            "return",
+            "مرتجع"
+          ],
+          "agg": "sum",
+          "good": "down"
+        },
+        {
+          "id": "price",
+          "name": {
+            "ar": "متوسط سعر الوحدة",
+            "en": "Avg unit price"
+          },
+          "keywords": [
+            "price",
+            "سعر"
+          ],
+          "agg": "mean",
+          "good": "up"
+        }
+      ],
+      "glossary": {
+        "الفرع / Branch": "A retail outlet of Alwafra Bakery.",
+        "Top seller": "Product with the highest revenue in the selected period.",
+        "Slow seller": "Product in the bottom 20% of revenue."
+      },
+      "starters": {
+        "ar": [
+          "ما أفضل 5 منتجات مبيعاً؟",
+          "أي فرع مبيعاته في تراجع؟",
+          "قارن مبيعات هذا الشهر بالشهر الماضي",
+          "ما أضعف المنتجات مبيعاً؟"
+        ],
+        "en": [
+          "What are the top 5 products by sales?",
+          "Which branch is declining?",
+          "Compare this month's sales with last month",
+          "Which products sell the least?"
+        ]
+      }
+    },
+    {
+      "id": "procurement",
+      "icon": "box",
+      "name": {
+        "ar": "المشتريات والمخزون",
+        "en": "Procurement & Inventory"
+      },
+      "description": {
+        "ar": "الدقيق والسكر والتعبئة، أسعار الموردين وتنبيهات إعادة الطلب",
+        "en": "Flour, sugar, packaging stock, supplier prices, reorder alerts"
+      },
+      "kpis": [
+        {
+          "id": "stock",
+          "name": {
+            "ar": "الكمية الحالية",
+            "en": "Current stock"
+          },
+          "keywords": [
+            "current",
+            "stock",
+            "الحالية",
+            "مخزون"
+          ],
+          "agg": "sum",
+          "good": "up"
+        },
+        {
+          "id": "spend",
+          "name": {
+            "ar": "إجمالي المشتريات",
+            "en": "Total purchases"
+          },
+          "keywords": [
+            "total",
+            "الإجمالي",
+            "الاجمالي",
+            "amount"
+          ],
+          "agg": "sum",
+          "good": null
+        },
+        {
+          "id": "unit_price",
+          "name": {
+            "ar": "سعر الوحدة",
+            "en": "Unit price"
+          },
+          "keywords": [
+            "unit_price",
+            "سعر"
+          ],
+          "agg": "mean",
+          "good": "down"
+        },
+        {
+          "id": "reorder",
+          "name": {
+            "ar": "حد إعادة الطلب",
+            "en": "Reorder point"
+          },
+          "keywords": [
+            "reorder",
+            "إعادة",
+            "اعادة"
+          ],
+          "agg": "sum",
+          "good": null
+        }
+      ],
+      "glossary": {
+        "حد إعادة الطلب / Reorder point": "Stock level at which a new order must be placed. Item is at risk when current stock <= reorder point.",
+        "المورد / Supplier": "Vendor delivering raw material."
+      },
+      "starters": {
+        "ar": [
+          "ما الأصناف التي وصلت لحد إعادة الطلب؟",
+          "كيف تغير سعر الدقيق خلال الفترة؟",
+          "من أكثر مورد نشتري منه؟",
+          "كم تكفي مخزون السكر؟"
+        ],
+        "en": [
+          "Which items reached their reorder point?",
+          "How did the flour price change over time?",
+          "Which supplier do we buy the most from?",
+          "How long will the sugar stock last?"
+        ]
+      }
+    },
+    {
+      "id": "hr",
+      "icon": "users",
+      "name": {
+        "ar": "الموارد البشرية",
+        "en": "HR"
+      },
+      "description": {
+        "ar": "العدد، الحضور، الإضافي، ودوران العمالة",
+        "en": "Headcount, attendance, overtime, turnover"
+      },
+      "kpis": [
+        {
+          "id": "overtime",
+          "name": {
+            "ar": "ساعات الإضافي",
+            "en": "Overtime hours"
+          },
+          "keywords": [
+            "overtime",
+            "إضافي",
+            "اضافي"
+          ],
+          "agg": "sum",
+          "good": "down"
+        },
+        {
+          "id": "salary",
+          "name": {
+            "ar": "الراتب",
+            "en": "Salary"
+          },
+          "keywords": [
+            "salary",
+            "راتب"
+          ],
+          "agg": "mean",
+          "good": null
+        },
+        {
+          "id": "late",
+          "name": {
+            "ar": "دقائق التأخير",
+            "en": "Late minutes"
+          },
+          "keywords": [
+            "late",
+            "تأخير",
+            "تاخير"
+          ],
+          "agg": "sum",
+          "good": "down"
+        }
+      ],
+      "glossary": {
+        "Turnover rate": "Employees who left in a period / average headcount.",
+        "الغياب / Absence": "Days not attended without approved leave."
+      },
+      "starters": {
+        "ar": [
+          "كم عدد الموظفين الحاليين لكل قسم؟",
+          "أي قسم عليه أعلى غياب؟",
+          "ما معدل دوران العمالة؟",
+          "من أكثر الموظفين ساعات إضافي؟"
+        ],
+        "en": [
+          "How many active employees per department?",
+          "Which department has the highest absence?",
+          "What is the turnover rate?",
+          "Who has the most overtime hours?"
+        ]
+      }
+    },
+    {
+      "id": "finance",
+      "icon": "coins",
+      "name": {
+        "ar": "المالية",
+        "en": "Finance"
+      },
+      "description": {
+        "ar": "الإيرادات والتكاليف والهوامش والمصروفات",
+        "en": "Revenue, costs, margins, expenses"
+      },
+      "kpis": [
+        {
+          "id": "revenue",
+          "name": {
+            "ar": "الإيرادات",
+            "en": "Revenue"
+          },
+          "keywords": [
+            "revenue",
+            "إيراد",
+            "ايراد"
+          ],
+          "agg": "sum",
+          "good": "up"
+        },
+        {
+          "id": "cogs",
+          "name": {
+            "ar": "تكلفة المواد",
+            "en": "Cost of materials"
+          },
+          "keywords": [
+            "cogs",
+            "مواد",
+            "cost"
+          ],
+          "agg": "sum",
+          "good": "down"
+        },
+        {
+          "id": "profit",
+          "name": {
+            "ar": "صافي الربح",
+            "en": "Net profit"
+          },
+          "keywords": [
+            "profit",
+            "ربح"
+          ],
+          "agg": "sum",
+          "good": "up"
+        },
+        {
+          "id": "expenses",
+          "name": {
+            "ar": "المصروفات",
+            "en": "Expenses"
+          },
+          "keywords": [
+            "expense",
+            "مصروف"
+          ],
+          "agg": "sum",
+          "good": "down"
+        }
+      ],
+      "glossary": {
+        "الهامش / Margin": "Net profit / revenue.",
+        "Gross margin": "(Revenue - cost of materials) / revenue."
+      },
+      "starters": {
+        "ar": [
+          "ما هامش الربح هذا الشهر؟",
+          "أي فرع أعلى ربحية؟",
+          "ما أكبر بنود المصروفات؟",
+          "كيف تطورت الإيرادات شهرياً؟"
+        ],
+        "en": [
+          "What is this month's profit margin?",
+          "Which branch is the most profitable?",
+          "What are the biggest expense items?",
+          "How did revenue evolve month by month?"
+        ]
+      }
+    },
+    {
+      "id": "quality",
+      "icon": "badge",
+      "name": {
+        "ar": "الجودة",
+        "en": "Quality"
+      },
+      "description": {
+        "ar": "الشكاوى ونتائج الفحص والمرتجعات",
+        "en": "Complaints, inspection results, returns"
+      },
+      "kpis": [
+        {
+          "id": "returned",
+          "name": {
+            "ar": "الوحدات المرتجعة",
+            "en": "Returned units"
+          },
+          "keywords": [
+            "returned",
+            "return",
+            "مرتجع"
+          ],
+          "agg": "sum",
+          "good": "down"
+        },
+        {
+          "id": "resolution",
+          "name": {
+            "ar": "أيام الحل",
+            "en": "Days to resolve"
+          },
+          "keywords": [
+            "resolved",
+            "resolution",
+            "حل"
+          ],
+          "agg": "mean",
+          "good": "down"
+        },
+        {
+          "id": "severity",
+          "name": {
+            "ar": "الخطورة",
+            "en": "Severity"
+          },
+          "keywords": [
+            "severity",
+            "خطورة"
+          ],
+          "agg": "mean",
+          "good": "down"
+        }
+      ],
+      "glossary": {
+        "Complaint severity": "1 = minor, 2 = moderate, 3 = serious (food-safety).",
+        "المرتجع / Return": "Product returned by a customer or a branch."
+      },
+      "starters": {
+        "ar": [
+          "ما أكثر أنواع الشكاوى؟",
+          "أي فرع عليه أكثر شكاوى؟",
+          "ما سياسة التعامل مع شكوى سلامة الغذاء؟",
+          "كيف تغيرت الشكاوى شهرياً؟"
+        ],
+        "en": [
+          "What are the most common complaint types?",
+          "Which branch has the most complaints?",
+          "What is the policy for a food-safety complaint?",
+          "How did complaints change month by month?"
+        ]
+      }
+    }
+  ]
+}
