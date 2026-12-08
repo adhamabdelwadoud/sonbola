@@ -8,6 +8,7 @@ import Login from './components/Login'
 import Message, { Typing } from './components/Message'
 import { FilesList, NavContent, Sheet } from './components/Nav'
 import Settings from './components/Settings'
+import ChatTitle from './components/ChatTitle'
 import Welcome from './components/Welcome'
 
 const store = {
@@ -94,6 +95,12 @@ export default function App() {
   const openConv = async (id) => {
     setSheet(false)
     try { const m = await api.messages(id); setConvId(id); setMessages(m); stick.current = true } catch (e) { flash(e.message) }
+  }
+  const renameConv = async (id, title) => {
+    try {
+      const r = await api.renameConv(id, title)
+      setConvs((cs) => cs.map((c) => (c.id === id ? { ...c, title: r.title } : c)))
+    } catch (e) { flash(e.message); throw e }
   }
   const delConv = async (id) => { await api.deleteConv(id); if (id === convId) newChat(); refreshSide(deptId) }
   const delFile = async (f) => { await api.deleteFile(deptId, f.id); refreshSide(deptId) }
@@ -188,6 +195,7 @@ export default function App() {
               <span>{t('llm_' + cfg.llm.reason)} {cfg.llm.reason === 'model_missing' && <code dir="ltr">{cfg.llm.model}</code>}</span>
             </div>
           )}
+          {convId && <ChatTitle title={convs.find((c) => c.id === convId)?.title || ''} onRename={(title) => renameConv(convId, title)} />}
           <div ref={scroller} className="flex-1 overflow-y-auto" onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120; setShowDown(!stick.current) }}>
             {messages.length === 0 ? (
               <Welcome departments={departments} deptId={deptId} onDept={setDeptId} onStarter={send} />

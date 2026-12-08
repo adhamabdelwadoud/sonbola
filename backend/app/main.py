@@ -277,6 +277,20 @@ def conv_messages(conv_id: int, user: dict = Depends(current_user)):
     return db.get_messages(conv_id)
 
 
+class RenameIn(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+
+
+@app.patch("/api/conversations/{conv_id}")
+def rename_conv(conv_id: int, body: RenameIn, user: dict = Depends(current_user)):
+    _own_conv(conv_id, user)  # only the owner can rename
+    title = " ".join(body.title.split())  # trim + collapse whitespace/newlines
+    if not title:
+        raise HTTPException(422, "Title cannot be empty")
+    db.execute("UPDATE conversations SET title=? WHERE id=?", (title, conv_id))
+    return {"id": conv_id, "title": title}
+
+
 @app.delete("/api/conversations/{conv_id}")
 def delete_conv(conv_id: int, user: dict = Depends(current_user)):
     _own_conv(conv_id, user)
@@ -311,6 +325,6 @@ async def insights(conv_id: int, body: InsightsIn, user: dict = Depends(current_
     if not rows:
         raise HTTPException(404, "Files not found in this department")
     if not c["title"]:
-        db.execute("UPDATE conversations SET title=? WHERE id=?", (", ".join(r["name"] for r in rows)[:60], conv_id))
+        db.execute("UPDATE conversations SET title=? WHERE id=?", ("، ".join(Path(r["name"]).stem for r in rows)[:60], conv_id))
     db.add_message(conv_id, "user", [{"type": "files", "files": [r["name"] for r in rows]}], kind="upload")
     return sse(agent.insights_stream(c["department"], conv_id, body.file_ids, body.lang))

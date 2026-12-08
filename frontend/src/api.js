@@ -27,6 +27,7 @@ export const api = {
   convs: (dept) => req(`/api/conversations?dept=${dept}`),
   createConv: (department) => req('/api/conversations', { method: 'POST', body: { department } }),
   messages: (id) => req(`/api/conversations/${id}/messages`),
+  renameConv: (id, title) => req(`/api/conversations/${id}`, { method: 'PATCH', body: { title } }),
   deleteConv: (id) => req(`/api/conversations/${id}`, { method: 'DELETE' }),
   createUser: (u) => req('/api/users', { method: 'POST', body: u }),
   changePassword: (current, next) => req('/api/me/password', { method: 'PUT', body: { current, new: next } }),

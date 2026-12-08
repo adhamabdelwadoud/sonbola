@@ -205,3 +205,14 @@ def test_change_password(client, admin_headers):
     from app import manage
     assert manage.main(["reset-password", "pwuser", "resetpass99"]) == 0
     assert client.post("/api/auth/login", json={"username": "pwuser", "password": "resetpass99"}).status_code == 200
+
+
+def test_rename_conversation(client, admin_headers):
+    cid = client.post("/api/conversations", headers=admin_headers, json={"department": "sales"}).json()["id"]
+    r = client.patch(f"/api/conversations/{cid}", headers=admin_headers, json={"title": "  تحليل   نوفمبر \n"})
+    assert r.json()["title"] == "تحليل نوفمبر"
+    assert any(c["id"] == cid and c["title"] == "تحليل نوفمبر" for c in client.get("/api/conversations?dept=sales", headers=admin_headers).json())
+    assert client.patch(f"/api/conversations/{cid}", headers=admin_headers, json={"title": "   "}).status_code == 422
+    client.post("/api/users", headers=admin_headers, json={"username": "other1", "password": "pass1234", "role": "manager", "department": "sales"})
+    h = {"Authorization": "Bearer " + client.post("/api/auth/login", json={"username": "other1", "password": "pass1234"}).json()["token"]}
+    assert client.patch(f"/api/conversations/{cid}", headers=h, json={"title": "hack"}).status_code == 404  # not the owner
