@@ -47,8 +47,9 @@ def _pg():
     if _pool is None:
         from psycopg.rows import dict_row
         from psycopg_pool import ConnectionPool
-        # cloud DBs drop idle connections: check each one before use; small pool for free tiers
-        _pool = ConnectionPool(config.DATABASE_URL, min_size=1, max_size=5, kwargs={"row_factory": dict_row, "autocommit": True},
+        # cloud DBs drop idle connections: check each one before use; small pool for free tiers.
+        # prepare_threshold=None: no server-side prepared statements (safe behind PgBouncer / Neon's pooled endpoint)
+        _pool = ConnectionPool(config.DATABASE_URL, min_size=1, max_size=5, kwargs={"row_factory": dict_row, "autocommit": True, "prepare_threshold": None},
                                check=ConnectionPool.check_connection, open=True)
     return _pool.connection()
 
