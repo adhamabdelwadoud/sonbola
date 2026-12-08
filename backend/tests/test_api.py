@@ -216,3 +216,14 @@ def test_rename_conversation(client, admin_headers):
     client.post("/api/users", headers=admin_headers, json={"username": "other1", "password": "pass1234", "role": "manager", "department": "sales"})
     h = {"Authorization": "Bearer " + client.post("/api/auth/login", json={"username": "other1", "password": "pass1234"}).json()["token"]}
     assert client.patch(f"/api/conversations/{cid}", headers=h, json={"title": "hack"}).status_code == 404  # not the owner
+
+
+def test_secret_key_generated_and_kept(monkeypatch):
+    from app import config, db
+    monkeypatch.setattr(config, "SECRET_KEY", "")
+    db.init_db()
+    first = config.SECRET_KEY
+    assert len(first) == 64
+    monkeypatch.setattr(config, "SECRET_KEY", "")
+    db.init_db()
+    assert config.SECRET_KEY == first  # same key after a restart -> logins stay valid

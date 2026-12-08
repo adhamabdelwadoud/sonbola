@@ -115,6 +115,14 @@ def init_db() -> None:
         with closing(_conn()) as c:
             c.executescript(SCHEMA)
             c.commit()
+    if not config.SECRET_KEY:  # no key configured: create a random one once and keep it in the DB (survives restarts)
+        import secrets
+        key = get_setting("secret_key")
+        if not key:
+            key = secrets.token_hex(32)
+            execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING", ("secret_key", key))
+            key = get_setting("secret_key")  # another worker may have won the race
+        config.SECRET_KEY = key
     if not one("SELECT id FROM users LIMIT 1"):
         execute(
             "INSERT INTO users(username,password_hash,role,department,created_at) VALUES(?,?,?,?,?)",

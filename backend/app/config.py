@@ -20,7 +20,7 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 APP_ENV = env("APP_ENV", "development").lower()  # set APP_ENV=production when deployed
-SECRET_KEY = env("SECRET_KEY", "change-me-in-production")
+SECRET_KEY = env("SECRET_KEY", "")  # empty = generated once and kept in the database (db.init_db)
 ADMIN_USER = env("ADMIN_USER", "admin")
 ADMIN_PASSWORD = env("ADMIN_PASSWORD", "admin123")
 RESET_ADMIN_PASSWORD = env("RESET_ADMIN_PASSWORD", "").lower() in ("1", "true", "yes")  # one-time: admin password := ADMIN_PASSWORD
@@ -51,7 +51,7 @@ def assert_production_safe() -> None:
     if APP_ENV != "production":
         return
     bad = []
-    if SECRET_KEY in ("", "change-me-in-production") or len(SECRET_KEY) < 24 or SECRET_KEY.startswith("change-me"):
+    if SECRET_KEY and (len(SECRET_KEY) < 24 or SECRET_KEY.startswith("change-me")):  # empty is fine: auto-generated
         bad.append("SECRET_KEY (min 24 random chars)")
     if ADMIN_PASSWORD in ("", "admin123") or ADMIN_PASSWORD.startswith("change-me") or len(ADMIN_PASSWORD) < 10:
         bad.append("ADMIN_PASSWORD (min 10 chars, not the default)")
