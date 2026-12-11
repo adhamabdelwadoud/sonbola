@@ -57,7 +57,7 @@ def currency_rule() -> str:
 
 
 def system_prompt(dept_id: str, lang: str) -> str:
-    d = config.DEPARTMENTS[dept_id]
+    d = config.departments()[dept_id]
     kpis = "\n".join(f"- {k['name']['en']} / {k['name']['ar']} (aggregation: {k.get('agg') or ('ratio ' + ' / '.join(k['ratio_of']) + ' x100' if k.get('ratio_of') else 'n/a')}, good direction: {k.get('good') or 'n/a'}{'; keywords: ' + ', '.join(k['keywords']) if k.get('keywords') else ''}{'; one column per month: sum ALL matching columns' if k.get('multi') else ''}{'; EXCLUDE columns containing: ' + ', '.join(k['exclude']) if k.get('exclude') else ''})" for k in d["kpis"])
     gloss = "\n".join(f"- {k}: {v}" for k, v in d["glossary"].items())
     return f"""You are **Sanbula (سنبلة)**, the friendly, concise, professional data analyst of Alwafra Bakery (الوفرة للمخبوزات).
@@ -187,7 +187,7 @@ FACTS:
 
 async def insights_stream(dept_id: str, conv_id: int, file_ids: list[int], lang: str):
     b = Builder()
-    dept = config.DEPARTMENTS[dept_id]
+    dept = config.departments()[dept_id]
     try:
         yield {"type": "status", "text": "analyzing"}
         wanted = set(file_ids)

@@ -1,4 +1,4 @@
-"""Ollama (default, local), Gemini / Groq (OpenAI-compatible, free tiers), Anthropic, and a Mock for tests."""
+"""Google Gemini (default, OpenAI-compatible endpoint), Groq, Anthropic, and a Mock for tests."""
 import asyncio
 import json
 import uuid
@@ -9,6 +9,24 @@ from .. import config
 from .base import LLMError, Provider
 
 TIMEOUT = httpx.Timeout(600, connect=10)
+GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
+
+
+def check_gemini_key(key: str, model: str = "") -> tuple[bool, str]:
+    """Is this Gemini API key valid (and the model available)? Returns (ok, reason): ok | invalid_key | bad_model | offline | error."""
+    try:
+        r = httpx.get(f"{GEMINI_BASE}/models", params={"pageSize": 1000}, headers={"x-goog-api-key": key.strip()}, timeout=20)
+    except httpx.HTTPError:
+        return False, "offline"
+    if r.status_code in (400, 401, 403):
+        return False, "invalid_key"
+    if r.status_code >= 300:
+        return False, "error"
+    if model:
+        names = {m.get("name", "").removeprefix("models/") for m in r.json().get("models", [])}
+        if names and model not in names:
+            return False, "bad_model"
+    return True, "ok"
 
 
 def _fn_tools(tools):
@@ -38,47 +56,6 @@ async def _post_stream(url: str, headers: dict, body: dict, who: str):
         raise LLMError(f"{who} request failed: {e}") from e
 
 
-class OllamaProvider(Provider):
-    name = "ollama"
-
-    def __init__(self):
-        self.model, self.base = config.OLLAMA_MODEL, config.OLLAMA_URL.rstrip("/")
-
-    def _msgs(self, system, messages):
-        out = [{"role": "system", "content": system}]
-        for m in messages:
-            if m["role"] == "assistant" and m.get("tool_calls"):
-                out.append({"role": "assistant", "content": m.get("content", ""),
-                            "tool_calls": [{"function": {"name": c["name"], "arguments": c["args"]}} for c in m["tool_calls"]]})
-            elif m["role"] == "tool":
-                out.append({"role": "tool", "content": m["content"], "tool_name": m["name"]})
-            else:
-                out.append({"role": m["role"], "content": m["content"]})
-        return out
-
-    async def stream(self, system, messages, tools=None):
-        body = {"model": self.model, "messages": self._msgs(system, messages), "stream": True,
-                "options": {"temperature": 0.2, "num_ctx": 8192}}
-        if config.OLLAMA_THINK in ("true", "false"):
-            body["think"] = config.OLLAMA_THINK == "true"
-        if tools:
-            body["tools"] = _fn_tools(tools)
-        hdr = {"Authorization": f"Bearer {config.OLLAMA_API_KEY}"} if config.OLLAMA_API_KEY else {}
-        async for line in _post_stream(f"{self.base}/api/chat", hdr, body, "Ollama"):
-            d = json.loads(line)
-            if d.get("error"):
-                raise LLMError(f"Ollama: {d['error']}")
-            msg = d.get("message", {})
-            if msg.get("content"):
-                yield {"type": "text", "text": msg["content"]}
-            for tc in msg.get("tool_calls") or []:
-                f = tc["function"]
-                args = f.get("arguments") or {}
-                if isinstance(args, str):
-                    args = json.loads(args or "{}")
-                yield {"type": "tool_call", "id": uuid.uuid4().hex[:12], "name": f["name"], "args": args}
-
-
 class OpenAICompatProvider(Provider):
     """Gemini (OpenAI-compat endpoint) and Groq."""
     is_cloud = True
@@ -102,7 +79,7 @@ class OpenAICompatProvider(Provider):
 
     async def stream(self, system, messages, tools=None):
         if not self.key:
-            raise LLMError(f"Missing API key for {self.name}. Set it in .env")
+            raise LLMError(f"Missing API key for {self.name}. An admin can add it in Settings -> AI.")
         body = {"model": self.model, "messages": self._msgs(system, messages), "stream": True, "temperature": 0.2}
         if tools:
             body["tools"] = _fn_tools(tools)
@@ -203,14 +180,12 @@ class MockProvider(Provider):
 
 def get_provider() -> Provider:
     p = config.LLM_PROVIDER
-    if p == "ollama":
-        return OllamaProvider()
     if p == "gemini":
-        return OpenAICompatProvider("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", config.GEMINI_API_KEY, config.GEMINI_MODEL)
+        return OpenAICompatProvider("gemini", GEMINI_BASE + "/openai", config.gemini_key(), config.gemini_model())
     if p == "groq":
         return OpenAICompatProvider("groq", "https://api.groq.com/openai/v1", config.GROQ_API_KEY, config.GROQ_MODEL)
     if p == "anthropic":
         return AnthropicProvider()
     if p == "mock":
         return MockProvider()
-    raise LLMError(f"Unknown LLM_PROVIDER '{p}'. Use ollama | gemini | groq | anthropic")
+    raise LLMError(f"Unknown LLM_PROVIDER '{p}'. Use gemini | groq | anthropic")

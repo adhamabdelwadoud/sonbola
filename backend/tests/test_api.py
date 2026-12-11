@@ -106,7 +106,7 @@ def test_agent_refuses_to_guess_and_forces_a_tool(client, admin_headers, monkeyp
 def test_login_is_rate_limited(client):
     codes = [client.post("/api/auth/login", json={"username": "nobody", "password": "x"}).status_code for _ in range(7)]
     assert codes[:5] == [401] * 5 and codes[5:] == [429, 429]
-    assert client.get("/api/health").json() == {"ok": True}
+    assert client.get("/api/health").json()["ok"] is True
 
 
 def test_production_guard_rejects_default_secrets(monkeypatch):
@@ -118,7 +118,7 @@ def test_production_guard_rejects_default_secrets(monkeypatch):
         config.assert_production_safe()
     monkeypatch.setattr(config, "ADMIN_PASSWORD", "a-long-strong-password")
     monkeypatch.setattr(config, "SECRET_KEY", "x" * 40)
-    monkeypatch.setattr(config, "LLM_PROVIDER", "ollama")
+    monkeypatch.setattr(config, "LLM_PROVIDER", "gemini")
     config.assert_production_safe()  # passes
 
 
@@ -227,3 +227,78 @@ def test_secret_key_generated_and_kept(monkeypatch):
     monkeypatch.setattr(config, "SECRET_KEY", "")
     db.init_db()
     assert config.SECRET_KEY == first  # same key after a restart -> logins stay valid
+
+
+def test_setup_wizard_only_on_a_fresh_install(client, admin_headers, monkeypatch):
+    from app import db, main
+    from app.llm import providers
+    assert client.get("/api/setup").json()["needs_setup"] is False  # conftest created an admin
+    body = {"username": "boss", "password": "long-password", "currency": "EGP"}
+    assert client.post("/api/setup", json=body).status_code == 409
+    assert client.post("/api/setup/test-key", json={"api_key": "x" * 20}).status_code == 403  # after setup: admins only
+
+    monkeypatch.setattr(main, "_needs_setup", lambda: True)  # pretend: no user yet
+    monkeypatch.setattr(providers, "check_gemini_key", lambda k, m="": (k == "good-key-123", "ok" if k == "good-key-123" else "invalid_key"))
+    assert client.post("/api/setup/test-key", json={"api_key": "bad-key-1234"}).json()["detail"] == "invalid_key"
+    assert client.post("/api/setup", json={**body, "api_key": "bad-key-1234"}).status_code == 400
+    old_key, old_cur = db.get_setting("gemini_api_key"), db.get_setting("currency")
+    r = client.post("/api/setup", json={**body, "api_key": "good-key-123"})
+    assert r.status_code == 409  # the conftest admin already exists: the race guard removes the second admin
+    assert db.one("SELECT id FROM users WHERE username='boss'") is None
+    assert db.get_setting("gemini_api_key") == old_key and db.get_setting("currency") == old_cur
+
+
+def test_ai_key_saved_masked(client, admin_headers, monkeypatch):
+    from app import config, db
+    from app.llm import providers
+    monkeypatch.setattr(config, "LLM_PROVIDER", "gemini")
+    monkeypatch.setattr(providers, "check_gemini_key", lambda k, m="": (k.startswith("AIza"), "ok" if k.startswith("AIza") else "invalid_key"))
+    assert client.put("/api/settings/ai", headers=admin_headers, json={"api_key": "nope-nope-nope"}).status_code == 400
+    r = client.put("/api/settings/ai", headers=admin_headers, json={"api_key": "AIzaSECRETabcd"})
+    assert r.status_code == 200 and r.json()["key_hint"].endswith("abcd")
+    llm = client.get("/api/config", headers=admin_headers).json()["llm"]
+    assert llm["ok"] and llm["key_hint"].endswith("abcd") and "SECRET" not in str(llm)
+    db.execute("DELETE FROM settings WHERE key IN ('gemini_api_key','gemini_model')")
+
+
+def test_departments_admin(client, admin_headers):
+    from app import db
+    h = admin_headers
+    r = client.post("/api/admin/departments", headers=h, json={"name": {"ar": "المخازن", "en": "Warehouse"}, "icon": "truck",
+                                                                "starters": {"ar": ["كم المخزون؟", " "], "en": []}})
+    did = r.json()["id"]
+    assert did == "warehouse"
+    names = [d["id"] for d in client.get("/api/config", headers=h).json()["departments"]]
+    assert names[0] == "collections" and names[-1] == "warehouse"
+    d = next(x for x in client.get("/api/admin/departments", headers=h).json() if x["id"] == did)
+    assert d["starters"]["ar"] == ["كم المخزون؟"] and d["name"]["en"] == "Warehouse"
+    # disable -> hidden from chat, unknown for the API; order changes
+    client.put(f"/api/admin/departments/{did}", headers=h, json={**{k: d[k] for k in ("name", "description", "icon", "starters")}, "enabled": False})
+    assert did not in [x["id"] for x in client.get("/api/config", headers=h).json()["departments"]]
+    assert client.get(f"/api/departments/{did}/files", headers=h).status_code == 404
+    ids = [x["id"] for x in client.get("/api/admin/departments", headers=h).json()]
+    client.put("/api/admin/departments-order", headers=h, json={"ids": [did] + [i for i in ids if i != did]})
+    assert client.get("/api/admin/departments", headers=h).json()[0]["id"] == did
+    # sales keeps its KPI rules after an edit
+    s = next(x for x in client.get("/api/admin/departments", headers=h).json() if x["id"] == "sales")
+    client.put("/api/admin/departments/sales", headers=h, json={**{k: s[k] for k in ("name", "description", "icon", "starters")}, "enabled": True})
+    from app import config
+    assert config.departments()["sales"]["kpis"]
+    # delete removes its chats; cannot disable every department
+    client.put(f"/api/admin/departments/{did}", headers=h, json={"name": d["name"], "enabled": True})
+    cid = client.post("/api/conversations", headers=h, json={"department": did}).json()["id"]
+    assert client.delete(f"/api/admin/departments/{did}", headers=h).status_code == 200
+    assert db.one("SELECT id FROM conversations WHERE id=?", (cid,)) is None
+    assert did not in [x["id"] for x in client.get("/api/admin/departments", headers=h).json()]
+    db.execute("DELETE FROM settings WHERE key='departments'")  # back to the shipped defaults
+
+
+def test_admin_manages_users(client, admin_headers):
+    h = admin_headers
+    uid = client.post("/api/users", headers=h, json={"username": "temp.user", "password": "pass1234", "role": "manager", "department": "hr"}).json()["id"]
+    assert client.put(f"/api/users/{uid}/password", headers=h, json={"password": "newpass99"}).status_code == 200
+    assert client.post("/api/auth/login", json={"username": "temp.user", "password": "newpass99"}).status_code == 200
+    me = client.get("/api/config", headers=h).json()["user"]["id"]
+    assert client.delete(f"/api/users/{me}", headers=h).status_code == 400
+    assert client.delete(f"/api/users/{uid}", headers=h).status_code == 200
+    assert client.post("/api/auth/login", json={"username": "temp.user", "password": "newpass99"}).status_code == 401

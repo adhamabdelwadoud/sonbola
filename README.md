@@ -3,58 +3,44 @@
 ---
 ## العربية
 
-**سنبلة** مساعد ذكي (محادثة) يحلل ملفات كل قسم: عند رفع الملفات يكتب **تقرير رؤى** تلقائياً (مؤشرات، رسوم، مخاطر، توصيات)، ثم تسأله أي سؤال والإجابات الرقمية تأتي من **كود Python/SQL يُنفَّذ فعلاً** على بياناتك (وليس تخميناً)، وأسئلة المستندات (PDF/Word) عبر RAG مع ذكر المصدر. مجاني ومفتوح المصدر، ويعمل محلياً افتراضياً عبر Ollama.
+**سنبلة** مساعد ذكي (محادثة) يحلل ملفات كل قسم: عند رفع الملفات يكتب **تقرير رؤى** تلقائياً (مؤشرات، رسوم، مخاطر، توصيات)، ثم تسأله أي سؤال والإجابات الرقمية تأتي من **كود Python/SQL يُنفَّذ فعلاً** على بياناتك (وليس تخميناً)، وأسئلة المستندات (PDF/Word) مع ذكر المصدر. يعتمد على Google Gemini.
 
-### التشغيل على ويندوز (خطوة بخطوة)
-1. ثبّت **Python 3.11 أو 3.12** (يُفضّل) و**Node.js 20+** و[Ollama](https://ollama.com/download).
-2. افتح PowerShell وحمّل النموذجين: `ollama pull qwen2.5:7b` ثم `ollama pull nomic-embed-text`
-3. في مجلد المشروع: `copy .env.example .env` ثم عدّل `ADMIN_PASSWORD` و`SECRET_KEY`.
-4. ثبّت المكتبات: `pip install -r requirements.txt`
-5. شغّل: `start-windows.bat` (أو يدوياً: `cd backend && python -m uvicorn app.main:app --port 8000` وفي نافذة أخرى `cd frontend && npm install && npm run dev`).
-6. افتح http://localhost:5173 وسجّل الدخول بـ `ADMIN_USER` / `ADMIN_PASSWORD`.
-7. جرّب ملفات `sample_data/<القسم>/` (اسحبها إلى المحادثة).
-8. ضع شعارك في `assets/alwafra-logo.png`.
+## التثبيت على جهاز العميل (Windows) — بدون أي أوامر
+1. من صفحة المشروع على GitHub اضغط **Code ← Download ZIP**، ثم فك الضغط في مجلد ثابت (مثلاً `المستندات\Sanbula`).
+2. اضغط مرتين على **`Install Sanbula.bat`** واضغط **تثبيت**. البرنامج يثبّت Python والمكتبات تلقائياً (يحتاج إنترنت، 5–15 دقيقة) وينشئ اختصار **Sanbula** على سطح المكتب.
+3. يفتح سنبلة في المتصفح على **معالج الإعداد**: إنشاء حساب مدير النظام ← لصق مفتاح Google Gemini (مع شرح خطوة بخطوة للحصول عليه) ← اختيار العملة.
+4. بعد ذلك كل شيء من **الإعدادات** داخل التطبيق: مفتاح الذكاء الاصطناعي، الأقسام (تفعيل/إيقاف، إضافة، تعديل، ترتيب، حذف)، المستخدمون (إضافة، تغيير كلمة المرور، حذف)، العملة.
 
-**Docker:** `docker compose up --build` ثم http://localhost:3000 (يشغّل Ollama ويحمّل النماذج تلقائياً).
+التشغيل اليومي: اختصار **Sanbula** على سطح المكتب. تظهر أيقونة سنبلة بجانب الساعة: زر أيمن ← **فتح** أو **إيقاف**.
+البيانات تُحفظ في مجلد `data` داخل مجلد البرنامج (انسخه احتياطياً). سجل التثبيت: `install-log.txt`.
 
-### تبديل مزوّد الذكاء الاصطناعي (إعداد واحد في `.env`)
-`LLM_PROVIDER=ollama` (افتراضي، محلي) | `gemini` | `groq` | `anthropic` — مع وضع المفتاح المناسب (`GEMINI_API_KEY`…). عند اختيار مزوّد سحابي تظهر **تحذيرات خصوصية** في الإعدادات لأن أجزاء من البيانات تُرسل للخدمة الخارجية. استخدم نموذجاً يدعم الأدوات (qwen2.5، llama3.1، gpt-oss).
-
-### إضافة قسم جديد
-افتح `config/departments.json` وأضف عنصراً في `departments` (id، الاسم بالعربي/الإنجليزي، KPIs بكلمات مفتاحية لمطابقة الأعمدة، القاموس، الأسئلة المقترحة). أعد تشغيل الخادم. هذه الإعدادات تُمرَّر تلقائياً لتعليمات الوكيل.
+### للمطوّرين
+- الخادم: `cd backend && python -m uvicorn app.main:app --port 8000` — الواجهة: `cd frontend && npm install && npm run dev` (http://localhost:5173).
+- بعد أي تعديل في الواجهة شغّل `npm run build` وارفع مجلد `frontend/dist` (العميل لا يحتاج Node.js لأن الخادم يقدّم هذا المجلد).
+- الاختبارات: `cd backend && python -m pytest -q`
+- `config/departments.json` = الأقسام الافتراضية فقط؛ بعد أي تعديل من الإعدادات تُحفظ الأقسام في قاعدة البيانات.
 
 ### الأمان
-كلمات المرور مُجزّأة (PBKDF2)، أدوار: مدير نظام (كل الأقسام) ومدير قسم (قسمه فقط)، والتحقق من نوع/حجم الملفات. الكود المُنفَّذ يعمل في عملية معزولة: قائمة استيراد بيضاء، بلا شبكة، بلا كتابة ملفات، مهلة 30 ثانية. هذا عزل "بأقصى جهد"؛ ويوفّر Docker عزلاً إضافياً.
-
-### الاختبارات
-`cd backend && python -m pytest -q`
+كلمات المرور مُجزّأة (PBKDF2)، أدوار: مدير نظام ومدير قسم. الخادم المحلي يستمع على `127.0.0.1` فقط. مفتاح Gemini يُحفظ في قاعدة البيانات المحلية ولا يُعرض كاملاً في الواجهة. الكود المُنفَّذ يعمل في عملية معزولة: قائمة استيراد بيضاء، بلا شبكة، بلا كتابة ملفات، مهلة 30 ثانية.
 
 ---
 ## English
 
-**Sanbula** is a chat-based data analyst per department. Upload files → an automatic **insights report** (KPI cards, charts, anomalies, recommendations). Then ask anything: numeric answers come from **Python/SQL actually executed** in a restricted sandbox over your data; PDF/Word questions use RAG with citations. Free, open source, local by default (Ollama).
+**Sanbula** is a chat-based data analyst per department. Upload files → an automatic **insights report** (KPI cards, charts, anomalies, recommendations). Then ask anything: numeric answers come from **Python/SQL actually executed** in a restricted sandbox over your data; PDF/Word questions use document search with citations. The AI model is **Google Gemini**.
 
-### Windows install
-1. Install **Python 3.11/3.12** (recommended), **Node.js 20+**, and [Ollama](https://ollama.com/download).
-2. `ollama pull qwen2.5:7b` and `ollama pull nomic-embed-text`
-3. `copy .env.example .env`, then set `ADMIN_PASSWORD` and `SECRET_KEY`.
-4. `pip install -r requirements.txt`
-5. Run `start-windows.bat` (or start the backend and `npm run dev` manually as above).
-6. Open http://localhost:5173, log in, drag files from `sample_data/<department>/` into the chat.
-7. Put your logo at `assets/alwafra-logo.png`.
+### Install on the client's PC (Windows) — no commands
+1. On GitHub click **Code → Download ZIP** and extract it to a permanent folder (e.g. `Documents\Sanbula`).
+2. Double-click **`Install Sanbula.bat`** and click **Install**. It installs Python and the libraries (internet needed, 5–15 min) and creates a **Sanbula** desktop shortcut.
+3. Sanbula opens in the browser on the **setup wizard**: create the admin account → paste a Google Gemini key (step-by-step help included) → pick the currency.
+4. Everything else is in **Settings**: AI key, departments (on/off, add, edit, reorder, delete), users (add, reset password, delete), currency.
 
-**Docker:** `docker compose up --build` → http://localhost:3000.
+Daily use: the **Sanbula** desktop shortcut. A tray icon appears near the clock: right-click → **Open** or **Stop**. Data lives in the `data` folder (back it up). Install log: `install-log.txt`.
 
-### Switch LLM provider
-Set `LLM_PROVIDER` in `.env` to `ollama` (default) · `gemini` · `groq` · `anthropic` and fill the matching API key. Settings shows a privacy warning for cloud providers. Use a tool-calling model.
-
-### Add a department
-Add an entry to `config/departments.json` (id, ar/en names, KPIs with column-matching keywords, glossary, starter questions) and restart the backend.
+### Developers
+- Backend `cd backend && python -m uvicorn app.main:app --port 8000`; frontend `cd frontend && npm install && npm run dev`.
+- After UI changes run `npm run build` and commit `frontend/dist` (the backend serves it, so clients need no Node.js).
+- Tests: `cd backend && python -m pytest -q`. Server deployment: see `DEPLOY.md` (set `ADMIN_PASSWORD` + `APP_ENV=production`).
+- `config/departments.json` holds the default departments; once edited in Settings, departments are stored in the database.
 
 ### Architecture
-`backend/app` — FastAPI: `agent.py` (tool loop + report), `tools.py` (list_datasets, describe_dataset, run_python, search_documents, make_chart), `sandbox*.py`, `insights.py`, `rag.py` (ChromaDB vectors when available, Arabic-aware BM25 fallback), `llm/` providers. `frontend/` — React + Vite + Tailwind (brand tokens in `tailwind.config.js`). SQLite + local disk storage in `data/`.
-
-### Notes
-- Python 3.14 has no ChromaDB wheel yet: RAG automatically falls back to keyword search. Use 3.12 (or Docker) for vector search.
-- PDF export uses the browser's print dialog ("Save as PDF"), which renders Arabic perfectly.
-- Tests: `cd backend && python -m pytest -q`
+`backend/app` — FastAPI: `agent.py` (tool loop + report), `tools.py`, `sandbox*.py`, `insights.py`, `rag.py` (Arabic-aware BM25), `llm/` providers. `frontend/` — React + Vite + Tailwind. `installer/` — Windows installer window + tray launcher (PowerShell). SQLite + local disk storage in `data/`.

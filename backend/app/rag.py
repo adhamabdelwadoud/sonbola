@@ -4,7 +4,6 @@ import re
 from collections import Counter
 from pathlib import Path
 
-import httpx
 
 from . import config, db
 
@@ -89,13 +88,7 @@ def bm25(dept: str, query: str, k: int = 5) -> list[dict]:
 
 # ---- embeddings + chroma (optional)
 def embed(texts: list[str]) -> list[list[float]] | None:
-    try:
-        r = httpx.post(f"{config.OLLAMA_URL}/api/embed", json={"model": config.OLLAMA_EMBED_MODEL, "input": texts}, timeout=120)
-        r.raise_for_status()
-        return r.json()["embeddings"]
-    except Exception:
-        pass
-    try:  # sentence-transformers fallback if installed
+    try:  # optional: only when sentence-transformers is installed (otherwise BM25 keyword search is used)
         from sentence_transformers import SentenceTransformer
         global _st
         _st = globals().get("_st") or SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
