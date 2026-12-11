@@ -32,6 +32,20 @@ export const api = {
   createUser: (u) => req('/api/users', { method: 'POST', body: u }),
   changePassword: (current, next) => req('/api/me/password', { method: 'PUT', body: { current, new: next } }),
   saveSettings: (s) => req('/api/settings', { method: 'PUT', body: s }),
+  // first-run setup + AI key
+  setupStatus: () => req('/api/setup'),
+  setup: (body) => req('/api/setup', { method: 'POST', body }),
+  testKey: (api_key, model) => req('/api/setup/test-key', { method: 'POST', body: { api_key, model: model || null } }),
+  saveAi: (body) => req('/api/settings/ai', { method: 'PUT', body }),
+  // admin: departments + users
+  adminDepts: () => req('/api/admin/departments'),
+  addDept: (d) => req('/api/admin/departments', { method: 'POST', body: d }),
+  editDept: (id, d) => req(`/api/admin/departments/${id}`, { method: 'PUT', body: d }),
+  orderDepts: (ids) => req('/api/admin/departments-order', { method: 'PUT', body: { ids } }),
+  deleteDept: (id) => req(`/api/admin/departments/${id}`, { method: 'DELETE' }),
+  users: () => req('/api/users'),
+  deleteUser: (id) => req(`/api/users/${id}`, { method: 'DELETE' }),
+  resetUserPw: (id, password) => req(`/api/users/${id}/password`, { method: 'PUT', body: { password } }),
 }
 
 /** Upload with real progress (XHR, since fetch has no upload progress). */

@@ -66,7 +66,7 @@ def require_admin(user: dict = Depends(current_user)) -> dict:
 
 
 def check_dept(user: dict, dept_id: str) -> None:
-    if dept_id not in config.DEPARTMENTS:
+    if dept_id not in config.departments():
         raise HTTPException(404, "Unknown department")
     if user["role"] != "admin" and user["department"] != dept_id:
         raise HTTPException(403, "No access to this department")

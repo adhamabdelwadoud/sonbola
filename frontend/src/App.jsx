@@ -8,6 +8,7 @@ import Login from './components/Login'
 import Message, { Typing } from './components/Message'
 import { FilesList, NavContent, Sheet } from './components/Nav'
 import Settings from './components/Settings'
+import Setup from './components/Setup'
 import ChatTitle from './components/ChatTitle'
 import Welcome from './components/Welcome'
 
@@ -39,6 +40,7 @@ export default function App() {
   const [lang, setLang] = useState(store.get('lang', 'ar'))
   const [dark, setDark] = useState(store.get('theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') === 'dark')
   const [authed, setAuthed] = useState(hasToken())
+  const [setup, setSetup] = useState(null) // first-run wizard info when the app has no user yet
   const [cfg, setCfg] = useState(null)
   const [deptId, setDeptId] = useState(null)
   const [convId, setConvId] = useState(null)
@@ -69,10 +71,13 @@ export default function App() {
     try {
       const c = await api.config()
       setCfg(c)
-      setDeptId((d) => d || c.departments[0]?.id)
+      setDeptId((d) => (c.departments.some((x) => x.id === d) ? d : c.departments[0]?.id || null))
     } catch { setAuthed(false) }
   }, [])
   useEffect(() => { if (authed) loadCfg() }, [authed, loadCfg])
+  useEffect(() => {
+    if (!authed) api.setupStatus().then((s) => setSetup(s.needs_setup ? s : null)).catch(() => {})
+  }, [authed])
 
   const refreshSide = useCallback(async (d) => {
     if (!d) return
@@ -158,6 +163,9 @@ export default function App() {
 
   const onDrop = (e) => { e.preventDefault(); setDragging(false); handleFiles(e.dataTransfer.files) }
 
+  if (!authed && setup) {
+    return <I18n.Provider value={ctx}><Setup currencies={setup.currencies} onDone={() => { setSetup(null); setAuthed(true) }} onLang={() => setLang(lang === 'ar' ? 'en' : 'ar')} /></I18n.Provider>
+  }
   if (!authed) {
     return <I18n.Provider value={ctx}><Login onDone={() => setAuthed(true)} onLang={() => setLang(lang === 'ar' ? 'en' : 'ar')} /></I18n.Provider>
   }
@@ -192,12 +200,15 @@ export default function App() {
           {!cfg.llm.ok && (
             <div role="alert" className="no-print shrink-0 bg-coral-50 dark:bg-coral/10 border-b border-coral/30 px-4 py-2 text-sm flex items-start gap-2">
               <Icon name="alert" size={18} className="text-coral mt-0.5" />
-              <span>{t('llm_' + cfg.llm.reason)} {cfg.llm.reason === 'model_missing' && <code dir="ltr">{cfg.llm.model}</code>}</span>
+              <span className="flex-1">{t('llm_' + cfg.llm.reason)} {cfg.user.role !== 'admin' && t('askAdmin')}</span>
+              {cfg.user.role === 'admin' && <button className="shrink-0 min-h-9 px-3 rounded-lg bg-coral text-white font-semibold" onClick={() => setSettings('ai')}>{t('addKey')}</button>}
             </div>
           )}
           {convId && <ChatTitle title={convs.find((c) => c.id === convId)?.title || ''} onRename={(title) => renameConv(convId, title)} />}
           <div ref={scroller} className="flex-1 overflow-y-auto" onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120; setShowDown(!stick.current) }}>
-            {messages.length === 0 ? (
+            {departments.length === 0 ? (
+              <p className="max-w-md mx-auto mt-16 p-4 text-center text-muted">{t('noDepartments')}</p>
+            ) : messages.length === 0 ? (
               <Welcome departments={departments} deptId={deptId} onDept={setDeptId} onStarter={send} />
             ) : (
               <div className="max-w-3xl mx-auto px-3 py-5 space-y-5">{messages.map((m, i) => <Message key={m.id || i} m={m} />)}</div>
@@ -224,7 +235,7 @@ export default function App() {
       </div>
 
       <Sheet open={sheet} onClose={() => setSheet(false)}>{nav(true)}</Sheet>
-      {settings && <Settings cfg={cfg} user={cfg.user} lang={lang} dark={dark} departments={departments} onLang={setLang} onDark={setDark} onClose={() => setSettings(false)} onCfg={setCfg} />}
+      {settings && <Settings tab={typeof settings === 'string' ? settings : 'general'} cfg={cfg} user={cfg.user} lang={lang} dark={dark} departments={departments} onLang={setLang} onDark={setDark} onClose={() => setSettings(false)} onCfg={setCfg} reload={loadCfg} />}
     </I18n.Provider>
   )
 }

@@ -1,28 +1,16 @@
 # One command:  docker compose up --build     then open http://localhost:3000
+# The Gemini key, departments and users are set up in the app (first-run wizard), not here.
 services:
-  ollama:
-    image: ollama/ollama
-    volumes: [ollama:/root/.ollama]
-    # GPU (NVIDIA): uncomment
-    # deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: all, capabilities: [gpu] }] } } }
-  ollama-pull:
-    image: ollama/ollama
-    depends_on: [ollama]
-    environment: [OLLAMA_HOST=http://ollama:11434]
-    entrypoint: ["/bin/sh", "-c", "sleep 5; ollama pull ${OLLAMA_MODEL:-qwen2.5:7b}; ollama pull ${OLLAMA_EMBED_MODEL:-nomic-embed-text}"]
-    restart: "no"
   backend:
     build: { context: ., dockerfile: backend/Dockerfile }
     env_file: [{ path: .env, required: false }]
     environment:
-      - OLLAMA_URL=http://ollama:11434
       - DATA_DIR=/data
       - APP_ENV=development
       - CORS_ORIGINS=http://localhost:3000
     volumes: [appdata:/data]
-    depends_on: [ollama]
   frontend:
     build: { context: ., dockerfile: frontend/Dockerfile }
     ports: ["3000:80"]
     depends_on: [backend]
-volumes: { ollama: {}, appdata: {} }
+volumes: { appdata: {} }

@@ -2,7 +2,9 @@ import pandas as pd
 import pytest
 
 from app import insights, rag
-from app.config import DEPARTMENTS
+from app.config import load_departments_config, normalize_department
+
+DEPARTMENTS = {d["id"]: normalize_department(d) for d in load_departments_config()["departments"]}  # the shipped defaults
 from app.datasets import load_dataset, profile
 from app.sandbox import SandboxError, run_code, validate
 from conftest import SAMPLES
@@ -84,7 +86,7 @@ def test_messy_excel_header_totals_and_collections(tmp_path):
     assert k["نسبة التحصيل من المبيعات"] == 50.0
 
 
-def test_system_prompt_builds_for_every_department():
+def test_system_prompt_builds_for_every_department(client):  # client: the DB must exist
     from app.agent import system_prompt
     for d in DEPARTMENTS:
         for lang in ("ar", "en"):

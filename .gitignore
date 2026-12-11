@@ -2,6 +2,7 @@ data/
 .env
 node_modules/
 dist/
+!frontend/dist/
 __pycache__/
 *.log
 .pytest_cache/
@@ -12,3 +13,5 @@ __pycache__/
 !sample_data/**/*.xlsx
 frontend/.env
 SANBULA_PROJECT_LOG.txt
+.sanbula-python
+install-log.txt

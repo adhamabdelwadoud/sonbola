@@ -124,6 +124,8 @@ def init_db() -> None:
             key = get_setting("secret_key")  # another worker may have won the race
         config.SECRET_KEY = key
     if not one("SELECT id FROM users LIMIT 1"):
+        if not config.ADMIN_PASSWORD:  # normal install: the first admin is created in the setup wizard (see main.setup)
+            return
         execute(
             "INSERT INTO users(username,password_hash,role,department,created_at) VALUES(?,?,?,?,?)",
             (config.ADMIN_USER, hash_password(config.ADMIN_PASSWORD), "admin", None, time.time()),
